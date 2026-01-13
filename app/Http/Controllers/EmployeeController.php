@@ -42,10 +42,26 @@ class EmployeeController extends Controller
             ->when($request->role, function ($query, $role) {
                 $query->where('role', $role);
             })
+            ->when($request->pool_id, function ($query, $poolId) {
+                $query->where('pool_id', $poolId);
+            })
+            ->when($request->pm_id, function ($query, $pmId) {
+                $query->where('pm_id', $pmId);
+            })
+            ->when($request->em_id, function ($query, $emId) {
+                $query->where('em_id', $emId);
+            })
+            ->when($request->dm_id, function ($query, $dmId) {
+                $query->where('dm_id', $dmId);
+            })
+            ->with(['pool', 'pm', 'em', 'dm'])
             ->paginate(10)
             ->withQueryString();
 
-        return view('employees.index', compact('employees'));
+        $pools = \App\Models\Pool::all();
+        $managers = Employee::whereIn('role', ['PM', 'EM', 'DM'])->get();
+
+        return view('employees.index', compact('employees', 'pools', 'managers'));
     }
 
     public function edit(Employee $employee)
@@ -71,7 +87,10 @@ class EmployeeController extends Controller
 
     public function show(Employee $employee)
     {
-        return view('employees.show', compact('employee'));
+        $employee->load(['pool', 'pm', 'em', 'dm', 'auditLogs']);
+        $auditLogs = $employee->auditLogs()->orderBy('created_at', 'desc')->limit(20)->get();
+
+        return view('employees.show', compact('employee', 'auditLogs'));
     }
     public function destroy(Employee $employee)
     {

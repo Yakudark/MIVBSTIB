@@ -2,7 +2,10 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\PoolController;
+use App\Http\Controllers\AuditController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\SystemTestController;
 
 Route::get('/', function () {
     return redirect()->route('dashboard.index');
@@ -35,5 +38,23 @@ Route::get('/employees/{employee}', [EmployeeController::class, 'show'])->name('
 // SUPPRESSION (soft delete)
 Route::delete('/employees/{employee}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
 
+// POOLS
+Route::resource('pools', PoolController::class);
+Route::get('/pools-hierarchy', [PoolController::class, 'hierarchy'])->name('pools.hierarchy');
+
+// AUDIT LOGS
+Route::get('/audit', [AuditController::class, 'index'])->name('audit.index');
+Route::get('/audit/{auditLog}', [AuditController::class, 'show'])->name('audit.show');
+Route::get('/audit/export', [AuditController::class, 'export'])->name('audit.export');
+Route::get('/employees/{employee}/audit', [AuditController::class, 'employeeHistory'])->name('employees.audit-history');
+
 // DASHBOARD
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
+
+// TEST SYSTEM (À supprimer en production)
+if (app()->environment('local', 'testing')) {
+    Route::get('/test-system', [SystemTestController::class, 'index'])->name('test.index');
+    Route::post('/test-system/create', [SystemTestController::class, 'create'])->name('test.create');
+    Route::post('/test-system/simulate', [SystemTestController::class, 'simulateChanges'])->name('test.simulate');
+    Route::post('/test-system/cleanup', [SystemTestController::class, 'cleanup'])->name('test.cleanup');
+}
