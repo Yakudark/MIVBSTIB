@@ -17,6 +17,7 @@ class Employee extends Model
         'service',
         'pool_id',
         'role',
+        'statut_interne',
         'langue',
         'pm_id',
         'em_id',
@@ -37,6 +38,13 @@ class Employee extends Model
         'DM' => 'Delivery Manager (DM)',
         'RH' => 'Ressources Humaines',
         'ADMIN' => 'Administrateur',
+    ];
+
+    const STATUTS_INTERNES = [
+        'salarié' => 'Salarié',
+        'PM' => 'Project Manager',
+        'EM' => 'Engagement Manager',
+        'DM' => 'Delivery Manager',
     ];
 
     /**

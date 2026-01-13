@@ -38,6 +38,14 @@ Route::get('/employees/{employee}', [EmployeeController::class, 'show'])->name('
 // SUPPRESSION (soft delete)
 Route::delete('/employees/{employee}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
 
+// ASSIGNATION DE POOL (nouveau système 3 niveaux)
+use App\Http\Controllers\EmployeePoolAssignmentController;
+
+Route::get('/employees/{employee}/assign-pool', [EmployeePoolAssignmentController::class, 'edit'])->name('employees.assign-pool');
+Route::put('/employees/{employee}/assign-pool', [EmployeePoolAssignmentController::class, 'update'])->name('employees.assign-pool.update');
+Route::get('/api/sous-pools', [EmployeePoolAssignmentController::class, 'getSousPools'])->name('api.sous-pools');
+Route::get('/api/sections', [EmployeePoolAssignmentController::class, 'getSections'])->name('api.sections');
+
 // POOLS
 Route::resource('pools', PoolController::class);
 Route::get('/pools-hierarchy', [PoolController::class, 'hierarchy'])->name('pools.hierarchy');
