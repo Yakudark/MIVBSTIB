@@ -1,68 +1,62 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\PoolController;
-use App\Http\Controllers\AuditController;
-use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\SystemTestController;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return redirect()->route('dashboard.index');
+    return redirect()->route('login');
 });
 
-// SWITCH LANGUE
-Route::get('/lang/{locale}', function ($locale) {
-    if (in_array($locale, ['fr', 'nl'])) {
-        session(['locale' => $locale]);
-        app()->setLocale($locale);
-    }
-    return redirect()->back();
-})->name('lang.switch');
+Route::get('/dashboard', function () {
+    return view('dashboard');
+})->middleware(['auth', 'verified'])->name('dashboard');
 
-// EMPLOYEES
-Route::get('/employees/create', [EmployeeController::class, 'create'])->name('employees.create');
-Route::post('/employees', [EmployeeController::class, 'store'])->name('employees.store');
-Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
+// Route de debug SANS auth pour vérifier le style du dashboard PM
+Route::get('/debug/pm', function () {
+    $pm = \App\Models\Employee::first() ?? new \App\Models\Employee([
+        'prenom' => 'Test',
+        'nom' => 'PM',
+    ]);
 
-// CORBEILLE (avant les routes avec paramètre)
-Route::get('/employees/trash', [EmployeeController::class, 'trash'])->name('employees.trash');
-Route::post('/employees/{id}/restore', [EmployeeController::class, 'restore'])->name('employees.restore');
-Route::delete('/employees/{id}/force-delete', [EmployeeController::class, 'forceDelete'])->name('employees.forceDelete');
+    $employees = \App\Models\Employee::take(8)->get();
 
-// EMPLOYEES (avec paramètres)
-Route::get('/employees/{employee}/edit', [EmployeeController::class, 'edit'])->name('employees.edit');
-Route::put('/employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
-Route::get('/employees/{employee}', [EmployeeController::class, 'show'])->name('employees.show');
+    return view('dashboard.pm', compact('pm', 'employees'));
+});
 
-// SUPPRESSION (soft delete)
-Route::delete('/employees/{employee}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
+// Manager dashboards (PM/EM/DM)
+Route::get('/dashboard/pm', [\App\Http\Controllers\ManagerDashboardController::class, 'pm'])
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard.pm');
 
-// ASSIGNATION DE POOL (nouveau système 3 niveaux)
-use App\Http\Controllers\EmployeePoolAssignmentController;
+Route::get('/dashboard/em', [\App\Http\Controllers\ManagerDashboardController::class, 'em'])
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard.em');
 
-Route::get('/employees/{employee}/assign-pool', [EmployeePoolAssignmentController::class, 'edit'])->name('employees.assign-pool');
-Route::put('/employees/{employee}/assign-pool', [EmployeePoolAssignmentController::class, 'update'])->name('employees.assign-pool.update');
-Route::get('/api/sous-pools', [EmployeePoolAssignmentController::class, 'getSousPools'])->name('api.sous-pools');
-Route::get('/api/sections', [EmployeePoolAssignmentController::class, 'getSections'])->name('api.sections');
+Route::get('/dashboard/dm', [\App\Http\Controllers\ManagerDashboardController::class, 'dm'])
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard.dm');
 
-// POOLS
-Route::resource('pools', PoolController::class);
-Route::get('/pools-hierarchy', [PoolController::class, 'hierarchy'])->name('pools.hierarchy');
+Route::get('/dashboard', [\App\Http\Controllers\DashboardController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
 
-// AUDIT LOGS
-Route::get('/audit', [AuditController::class, 'index'])->name('audit.index');
-Route::get('/audit/{auditLog}', [AuditController::class, 'show'])->name('audit.show');
-Route::get('/audit/export', [AuditController::class, 'export'])->name('audit.export');
-Route::get('/employees/{employee}/audit', [AuditController::class, 'employeeHistory'])->name('employees.audit-history');
 
-// DASHBOARD
-Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-// TEST SYSTEM (À supprimer en production)
-if (app()->environment('local', 'testing')) {
-    Route::get('/test-system', [SystemTestController::class, 'index'])->name('test.index');
-    Route::post('/test-system/create', [SystemTestController::class, 'create'])->name('test.create');
-    Route::post('/test-system/simulate', [SystemTestController::class, 'simulateChanges'])->name('test.simulate');
-    Route::post('/test-system/cleanup', [SystemTestController::class, 'cleanup'])->name('test.cleanup');
-}
+    // Employés (CRUD + corbeille) – sécurisés derrière l'auth
+    Route::resource('employees', EmployeeController::class);
+    Route::get('employees-trash', [EmployeeController::class, 'trash'])->name('employees.trash');
+    Route::post('employees/{id}/restore', [EmployeeController::class, 'restore'])->name('employees.restore');
+    Route::delete('employees/{id}/force-delete', [EmployeeController::class, 'forceDelete'])->name('employees.forceDelete');
+
+    // POOLS
+    Route::resource('pools', \App\Http\Controllers\PoolController::class);
+    Route::get('/pools/next-number', [PoolController::class, 'nextNumber'])->name('pools.nextNumber');
+});
+
+require __DIR__ . '/auth.php';

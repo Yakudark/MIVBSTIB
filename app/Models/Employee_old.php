@@ -5,7 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
-class Employee extends Model
+
+/**
+ * Ancienne version du modèle Employee conservée pour référence.
+ * On la renomme en EmployeeOld pour éviter le conflit avec App\Models\Employee.
+ */
+class EmployeeOld extends Model
 {
     use HasFactory;
     use SoftDeletes;

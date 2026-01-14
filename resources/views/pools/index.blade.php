@@ -122,33 +122,3 @@
         @endif
     </div>
 @endsection
-</p>
-@endif
-
-<p class="text-sm text-gray-500 mt-2">
-    <span class="font-medium">Employés:</span> {{ $pool->employees()->count() }}
-</p>
-</div>
-
-<div class="flex gap-2">
-    <a href="{{ route('pools.show', $pool) }}"
-        class="px-3 py-1 text-sm bg-blue-100 text-blue-600 rounded hover:bg-blue-200">
-        Voir
-    </a>
-    <a href="{{ route('pools.edit', $pool) }}"
-        class="px-3 py-1 text-sm bg-gray-100 text-gray-600 rounded hover:bg-gray-200">
-        Éditer
-    </a>
-</div>
-</div>
-</div>
-@endforeach
-</div>
-@else
-<div class="text-center py-12 bg-gray-50 rounded-lg">
-    <p class="text-gray-500 text-lg">Aucun pool créé pour le moment.</p>
-</div>
-@endif
-</div>
-
-@endsection

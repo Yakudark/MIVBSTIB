@@ -27,9 +27,11 @@ class PoolController extends Controller
     public function create()
     {
         $poolsPrincipaux = Pool::principal()->orderBy('nom')->get();
+        $employees = Employee::orderBy('nom')->get();
 
-        return view('pools.create', compact('poolsPrincipaux'));
+        return view('pools.create', compact('poolsPrincipaux', 'employees'));
     }
+
 
     /**
      * Enregistrer un nouveau pool
@@ -105,6 +107,9 @@ class PoolController extends Controller
     {
         $pool->load(['parent', 'children', 'responsable', 'employees']);
 
+        // Récupérer la hiérarchie complète
+        $hierarchy = $pool->getHierarchy();
+
         // Pour une section, charger aussi les ancêtres
         if ($pool->niveau === Pool::NIVEAU_SECTION) {
             $sousPool = $pool->parent;
@@ -114,7 +119,7 @@ class PoolController extends Controller
             $principal = null;
         }
 
-        return view('pools.show', compact('pool', 'sousPool', 'principal'));
+        return view('pools.show', compact('pool', 'sousPool', 'principal', 'hierarchy'));
     }
 
     /**
@@ -122,15 +127,10 @@ class PoolController extends Controller
      */
     public function edit(Pool $pool)
     {
-        $poolsPrincipaux = Pool::principal()->orderBy('nom')->get();
+        $pools = Pool::all()->except($pool->id); // Tous les pools sauf celui-ci
+        $employees = Employee::orderBy('nom')->get();
 
-        if ($pool->niveau === Pool::NIVEAU_SOUS_POOL) {
-            $sousPools = $pool->parent->children()->orderBy('nom')->get();
-        } else {
-            $sousPools = [];
-        }
-
-        return view('pools.edit', compact('pool', 'poolsPrincipaux', 'sousPools'));
+        return view('pools.edit', compact('pool', 'pools', 'employees'));
     }
 
     /**
@@ -150,24 +150,48 @@ class PoolController extends Controller
     }
 
     /**
-     * Supprimer un pool
+     * Supprimer un pool (et tous ses enfants en cascade)
      */
     public function destroy(Pool $pool)
     {
-        if ($pool->employees()->count() > 0) {
-            return redirect()->back()
-                ->with('error', "Impossible de supprimer : {$pool->employees()->count()} salarié(s) assigné(s).");
+        // Compter les éléments à supprimer
+        $employeesCount = $pool->employees()->count();
+        $childrenCount = $pool->allDescendants()->count();
+
+        // 1. Détacher les employés du pool principal
+        $pool->employees()->update(['pool_id' => null]);
+
+        // 2. Supprimer tous les descendants (sous-pools + sections)
+        foreach ($pool->allDescendants() as $child) {
+            $child->employees()->update(['pool_id' => null]);
+            $child->delete();
         }
 
-        if ($pool->children()->count() > 0) {
-            return redirect()->back()
-                ->with('error', "Impossible de supprimer : ce pool contient {$pool->children()->count()} sous-pool(s).");
-        }
-
+        // 3. Supprimer le pool lui-même
         $pool->delete();
 
         return redirect()->route('pools.index')
-            ->with('success', "Pool supprimé.");
+            ->with('success', "Pool supprimé avec $childrenCount sous-pools/sections et $employeesCount employés détachés.");
+    }
+
+
+    /**
+     * Supprimer récursivement tous les enfants d'un pool
+     */
+    private function deleteChildrenRecursively(Pool $pool)
+    {
+        foreach ($pool->children as $child) {
+            // Détacher les employés des enfants
+            $child->employees()->update(['pool_id' => null]);
+
+            // Supprimer récursivement les enfants
+            if ($child->children()->exists()) {
+                $this->deleteChildrenRecursively($child);
+            }
+
+            // Supprimer l'enfant
+            $child->delete();
+        }
     }
 
     /**
@@ -212,5 +236,33 @@ class PoolController extends Controller
         }
 
         return response()->json($data);
+    }
+
+    public function nextNumber(Request $request)
+    {
+        $type = $request->query('type');
+        $principalName = $request->query('principal_name');
+        $principalId = $request->query('principal_id');
+
+        if ($type === 'principal') {
+            // Chercher tous les pools "Delta X"
+            $max = Pool::where('nom', 'LIKE', $principalName . ' %')
+                ->whereNotNull('numero')
+                ->max('numero');
+
+            return ['next' => ($max ?? 0) + 1];
+        }
+
+        if ($type === 'sous-pool') {
+            $max = Pool::where('parent_id', $principalId)->max('numero');
+            return ['next' => ($max ?? 0) + 1];
+        }
+
+        if ($type === 'section') {
+            $max = Pool::where('parent_id', $principalId)->max('sous_numero');
+            return ['next' => ($max ?? 0) + 1];
+        }
+
+        return ['next' => 1];
     }
 }

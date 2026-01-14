@@ -38,7 +38,9 @@
                     <form action="{{ route('pools.destroy', $pool) }}" method="POST" class="inline">
                         @csrf
                         @method('DELETE')
-                        <button class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">
+                        <button type="button"
+                            onclick="confirmDelete({{ $pool->children()->count() }}, {{ $pool->employees()->count() }})"
+                            class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">
                             Supprimer
                         </button>
                     </form>
@@ -127,5 +129,25 @@
             @endif
         </div>
     </div>
+
+    <script>
+        function confirmDelete(childrenCount, employeesCount) {
+            let message = 'Êtes-vous sûr de vouloir supprimer ce pool ?\n\n';
+
+            if (childrenCount > 0) {
+                message += `⚠️ ${childrenCount} sous-pool(s) sera/seront SUPPRIMÉS\n`;
+            }
+
+            if (employeesCount > 0) {
+                message += `⚠️ ${employeesCount} salarié(s) sera/seront DÉTACHÉ(S) du pool\n`;
+            }
+
+            message += '\nCette action est IRRÉVERSIBLE.';
+
+            if (confirm(message)) {
+                event.target.closest('form').submit();
+            }
+        }
+    </script>
 
 @endsection

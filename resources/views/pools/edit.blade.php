@@ -43,7 +43,7 @@
                     <select id="parent_id" name="parent_id"
                         class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
                         <option value="">-- Aucun (pool racine) --</option>
-                        @foreach ($pools as $p)
+@foreach ($poolsPrincipaux as $p)
                             <option value="{{ $p->id }}"
                                 {{ old('parent_id', $pool->parent_id) == $p->id ? 'selected' : '' }}>
                                 {{ $p->nom }}

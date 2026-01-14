@@ -14,9 +14,9 @@ class Employee extends Model
         'nom',
         'prenom',
         'matricule',
-        'service',
+        'email',
+        'user_id',
         'pool_id',
-        'role',
         'statut_interne',
         'langue',
         'pm_id',
@@ -25,19 +25,18 @@ class Employee extends Model
         'photo',
     ];
 
+    /**
+     * Relation vers le User lié (si existant)
+     */
+    public function user()
+    {
+        return $this->belongsTo(\App\Models\User::class, 'user_id');
+    }
+
     protected $casts = [
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime',
-    ];
-
-    const ROLES = [
-        'salarié' => 'Salarié',
-        'PM' => 'Project Manager (PM)',
-        'EM' => 'Engagement Manager (EM)',
-        'DM' => 'Delivery Manager (DM)',
-        'RH' => 'Ressources Humaines',
-        'ADMIN' => 'Administrateur',
     ];
 
     const STATUTS_INTERNES = [
@@ -146,12 +145,6 @@ class Employee extends Model
      * ========== SCOPES ==========
      */
 
-    // Filtrer par rôle
-    public function scopeWithRole($query, $role)
-    {
-        return $query->where('role', $role);
-    }
-
     // Filtrer par pool
     public function scopeInPool($query, $poolId)
     {
@@ -182,12 +175,6 @@ class Employee extends Model
     public function getFullNameAttribute()
     {
         return "{$this->prenom} {$this->nom}";
-    }
-
-    // Role en français
-    public function getRoleLabelAttribute()
-    {
-        return self::ROLES[$this->role] ?? $this->role;
     }
 
     // Chemin complet du pool

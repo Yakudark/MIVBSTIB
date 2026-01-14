@@ -4,8 +4,6 @@
     <div x-data="{
         search: '',
         filterNom: '',
-        service: '{{ request('service') }}',
-        role: '{{ request('role') }}',
         sortField: 'nom',
         sortDirection: 'asc',
 
@@ -57,20 +55,6 @@
                 <!-- Filter: Nom -->
                 <input type="text" x-model="filterNom" placeholder="Filtrer par nom..." class="p-2 border rounded w-64">
 
-                <!-- Filter: Service -->
-                <select name="service" class="p-2 border rounded">
-                    <option value="">Tous les services</option>
-                    <option value="IT" {{ request('service') == 'IT' ? 'selected' : '' }}>IT</option>
-                    <option value="RH" {{ request('service') == 'RH' ? 'selected' : '' }}>RH</option>
-                    <option value="Finance" {{ request('service') == 'Finance' ? 'selected' : '' }}>Finance</option>
-                </select>
-
-                <!-- Filter: Role -->
-                <select name="role" class="p-2 border rounded">
-                    <option value="">Tous les rôles</option>
-                    <option value="Manager" {{ request('role') == 'Manager' ? 'selected' : '' }}>Manager</option>
-                    <option value="Employé" {{ request('role') == 'Employé' ? 'selected' : '' }}>Employé</option>
-                </select>
 
                 <button class="px-4 py-2 bg-blue-600 text-white rounded">
                     Filtrer
@@ -99,9 +83,9 @@
             'id' => $e->id,
             'nom' => $e->nom,
             'prenom' => $e->prenom,
-            'service' => $e->service,
-            'role' => $e->role,
+            'statut_interne' => $e->statut_interne,
             'photo' => $e->photo,
+            'pool' => $e->pool?->nom ?? 'Non assigné',
             'edit_url' => route('employees.edit', $e),
         ],
     ),
@@ -128,17 +112,11 @@
                                 </span>
                             </th>
 
-                            <th class="p-3 font-semibold cursor-pointer" @click="sortBy('service')">
-                                Service
-                                <span x-show="sortField === 'service'">
-                                    <span x-show="sortDirection === 'asc'">▲</span>
-                                    <span x-show="sortDirection === 'desc'">▼</span>
-                                </span>
-                            </th>
+                            <th class="p-3 text-left">Statut</th>
 
-                            <th class="p-3 font-semibold cursor-pointer" @click="sortBy('role')">
-                                Rôle
-                                <span x-show="sortField === 'role'">
+                            <th class="p-3 font-semibold cursor-pointer" @click="sortBy('pool')">
+                                Pool
+                                <span x-show="sortField === 'pool'">
                                     <span x-show="sortDirection === 'asc'">▲</span>
                                     <span x-show="sortDirection === 'desc'">▼</span>
                                 </span>
@@ -184,29 +162,27 @@
                                 <!-- PRENOM -->
                                 <td class="p-3" x-text="employee.prenom"></td>
 
-                                <!-- SERVICE -->
                                 <td class="p-3">
-                                    <span class="px-3 py-1 rounded-full text-sm"
+                                    <span class="px-2 py-1 rounded text-xs font-semibold"
                                         :class="{
-                                            'bg-blue-100 text-blue-700': employee.service === 'IT',
-                                            'bg-pink-100 text-pink-700': employee.service === 'RH',
-                                            'bg-green-100 text-green-700': employee.service === 'Finance',
-                                            'bg-gray-100 text-gray-700': !['IT', 'RH', 'Finance'].includes(employee
-                                                .service)
-                                        }"
-                                        x-text="employee.service">
+                                            'bg-gray-200 text-gray-700': employee.statut_interne === 'salarié',
+                                            'bg-yellow-100 text-yellow-700': employee.statut_interne === 'PM',
+                                            'bg-blue-100 text-blue-700': employee.statut_interne === 'EM',
+                                            'bg-purple-100 text-purple-700': employee.statut_interne === 'DM'
+                                        }">
+                                        <span x-text="employee.statut_interne"></span>
                                     </span>
                                 </td>
 
-                                <!-- ROLE -->
+
+                                <!-- POOL -->
                                 <td class="p-3">
                                     <span class="px-3 py-1 rounded-full text-sm font-medium"
                                         :class="{
-                                            'bg-purple-100 text-purple-700': employee.role === 'Manager',
-                                            'bg-gray-100 text-gray-700': employee.role === 'Employé',
-                                            'bg-gray-200 text-gray-700': !['Manager', 'Employé'].includes(employee.role)
+                                            'bg-green-100 text-green-700': employee.pool !== 'Non assigné',
+                                            'bg-gray-100 text-gray-500': employee.pool === 'Non assigné'
                                         }"
-                                        x-text="employee.role">
+                                        x-text="employee.pool">
                                     </span>
                                 </td>
 
@@ -290,7 +266,7 @@
                         <!-- Aucun résultat -->
                         <template x-if="sorted(window.employeesData).filter(e => matches(e)).length === 0">
                             <tr>
-                                <td colspan="5" class="p-4 text-center text-gray-500">
+                                <td colspan="6" class="p-4 text-center text-gray-500">
                                     Aucun salarié trouvé.
                                 </td>
                             </tr>
